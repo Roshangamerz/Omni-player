@@ -15,6 +15,9 @@
 -keepclassmembers class echo.music.iad1tya.utils.potoken.PoTokenWebView {
     @android.webkit.JavascriptInterface public *;
 }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
 # Keep streaming utility classes
 -keep class echo.music.iad1tya.utils.cipher.** { *; }

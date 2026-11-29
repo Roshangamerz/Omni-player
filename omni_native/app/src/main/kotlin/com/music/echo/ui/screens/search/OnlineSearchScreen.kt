@@ -113,10 +113,10 @@ fun OnlineSearchScreen(
   }
 
   LaunchedEffect(query) {
-    if (YouTubeUrlParser.isYouTubeUrl(query)) {
+    if (query.isEmpty() || YouTubeUrlParser.isYouTubeUrl(query)) {
       viewModel.query.value = query
     } else {
-      kotlinx.coroutines.delay(300L)
+      kotlinx.coroutines.delay(150L)
       viewModel.query.value = query
     }
   }
@@ -168,7 +168,9 @@ fun OnlineSearchScreen(
     if (viewState.suggestions.isNotEmpty()) {
       item(key = "suggestions_header") {
         Text(
-          text = stringResource(R.string.suggestions),
+          text =
+            if (viewState.isPersonalRecommendation) "Suggested for your taste"
+            else stringResource(R.string.suggestions),
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.Bold,
           color = MaterialTheme.colorScheme.primary,
@@ -202,9 +204,11 @@ fun OnlineSearchScreen(
       item(key = "search_divider") {
         Text(
           text =
-            stringResource(
-              if (viewState.isFromLink) R.string.parsed_from_link else R.string.top_result,
-            ),
+            when {
+              viewState.isFromLink -> stringResource(R.string.parsed_from_link)
+              viewState.isPersonalRecommendation -> stringResource(R.string.home_made_for_you)
+              else -> stringResource(R.string.top_result)
+            },
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.Bold,
           color = MaterialTheme.colorScheme.primary,

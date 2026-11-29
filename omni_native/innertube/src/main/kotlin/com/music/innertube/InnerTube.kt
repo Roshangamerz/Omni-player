@@ -385,11 +385,12 @@ class InnerTube {
     client: YouTubeClient,
     input: String,
   ) = withRetry {
+    val effectiveLogin = useLoginForBrowse && !cookie.isNullOrEmpty()
     httpClient.post("music/get_search_suggestions") {
-      ytClient(client)
+      ytClient(client, setLogin = effectiveLogin)
       setBody(
         GetSearchSuggestionsBody(
-          context = client.toContext(locale, visitorData, null),
+          context = client.toContext(locale, visitorData, if (effectiveLogin) dataSyncId else null),
           input = input,
         ),
       )

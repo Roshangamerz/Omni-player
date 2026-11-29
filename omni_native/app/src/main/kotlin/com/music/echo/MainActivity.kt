@@ -788,7 +788,7 @@ class MainActivity : ComponentActivity() {
           onDismiss = { showUpdateDialog = false },
         )
       } else {
-        if (false) whatsNewInfo?.let { info ->
+        whatsNewInfo?.let { info ->
           echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
             version = BuildConfig.VERSION_NAME,
             info = info,

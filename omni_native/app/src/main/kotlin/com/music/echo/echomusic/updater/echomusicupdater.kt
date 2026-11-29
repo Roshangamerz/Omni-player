@@ -778,10 +778,14 @@ data class WhatsNewInfo(
  * setting them can hang this Dispatchers.IO call indefinitely on a stalled request.
  */
 private fun openTimedStream(url: String): java.io.InputStream =
-  (URL(url).openConnection() as java.net.URLConnection)
+  (URL(url).openConnection() as java.net.HttpURLConnection)
     .apply {
       connectTimeout = 15_000
       readTimeout = 15_000
+      setRequestProperty("User-Agent", "OmniPlayer-Android")
+      if (url.contains("api.github.com")) {
+        setRequestProperty("Accept", "application/vnd.github.v3+json")
+      }
     }
     .getInputStream()
 
@@ -809,7 +813,7 @@ suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
           break
         }
       }
-      val release = matchedRelease ?: return@withContext null
+      val release = matchedRelease ?: return@withContext defaultWhatsNewFallback(cleanCurrent)
       val tag = release.getString("tag_name")
 
       val changelogList = mutableListOf<ChangelogSection>()
@@ -843,13 +847,33 @@ suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
         changelogList.addAll(parsedSections)
       }
 
-      if (changelogList.isEmpty() && description.isNullOrBlank()) return@withContext null
+      if (changelogList.isEmpty() && description.isNullOrBlank()) {
+        return@withContext defaultWhatsNewFallback(cleanCurrent)
+      }
       WhatsNewInfo(changelogList, description)
     } catch (e: Exception) {
       Log.e("WhatsNew", "Failed to fetch changelog for version $currentVersion: ${e.message}", e)
-      null
+      defaultWhatsNewFallback(currentVersion.removePrefix("b").removePrefix("v").trim())
     }
   }
+
+private fun defaultWhatsNewFallback(version: String): WhatsNewInfo =
+  WhatsNewInfo(
+    description = "Omni Player v$version is installed and ready.",
+    changelog =
+      listOf(
+        ChangelogSection(
+          title = "Highlights",
+          items =
+            listOf(
+              "Universal compatibility across both 64-bit (arm64-v8a) and 32-bit (armeabi-v7a) Android 7.0+ devices",
+              "Brave-style live search autocomplete suggestions and personal taste recommendations in Search",
+              "Personalized YouTube / YouTube Music Home feed right after Google sign-in",
+              "Smoother performance on low-RAM & older Android phones",
+            ),
+        ),
+      ),
+  )
 
 @Composable
 fun WhatsNewDialog(
