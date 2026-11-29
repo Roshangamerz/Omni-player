@@ -18,7 +18,7 @@ object UpdateNotificationHelper {
   private const val CHANNEL_ID = "updates"
   private const val NOTIFICATION_ID = 1001
 
-  fun showUpdateNotification(context: Context, versionName: String) {
+  fun showUpdateNotification(context: Context, versionName: String, apkUrl: String? = null) {
     val nm = context.getSystemService(NotificationManager::class.java)
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -32,14 +32,15 @@ object UpdateNotificationHelper {
     }
 
     val cleanTag = versionName.trim()
-    val downloadPageUrl =
-      if (cleanTag.isNotBlank()) {
-        "https://github.com/Roshangamerz/Omni-player/releases/tag/$cleanTag"
-      } else {
-        "https://github.com/Roshangamerz/Omni-player/releases/latest"
-      }
+    val directApkUrl =
+      apkUrl?.takeIf { it.isNotBlank() }
+        ?: if (cleanTag.isNotBlank()) {
+          "https://github.com/Roshangamerz/Omni-player/releases/download/$cleanTag/OmniPlayer-Native.apk"
+        } else {
+          "https://github.com/Roshangamerz/Omni-player/releases/latest/download/OmniPlayer-Native.apk"
+        }
     val intent =
-      Intent(Intent.ACTION_VIEW, downloadPageUrl.toUri()).apply {
+      Intent(Intent.ACTION_VIEW, directApkUrl.toUri()).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
       }
 

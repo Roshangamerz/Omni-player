@@ -27,8 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,7 +68,7 @@ fun PlayerSyncedLyricsView(
       coroutineScope.launch(Dispatchers.IO) {
         try {
           val existing = database.lyrics(mediaMetadata.id).firstOrNull()
-          if (existing != null) return@launch
+          if (existing != null && existing.lyrics != LyricsEntity.LYRICS_NOT_FOUND) return@launch
           val entryPoint =
             EntryPointAccessors.fromApplication(
               context.applicationContext,
@@ -73,14 +76,17 @@ fun PlayerSyncedLyricsView(
             )
           val lyricsHelper = entryPoint.lyricsHelper()
           val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                mediaMetadata.id,
-                fetchedLyricsWithProvider.lyrics ?: "",
-                fetchedLyricsWithProvider.providerName,
-              ),
-            )
+          val resolved = fetchedLyricsWithProvider.lyrics
+          if (!resolved.isNullOrBlank() && resolved != LyricsEntity.LYRICS_NOT_FOUND) {
+            database.query {
+              upsert(
+                LyricsEntity(
+                  mediaMetadata.id,
+                  resolved,
+                  fetchedLyricsWithProvider.providerName,
+                ),
+              )
+            }
           }
         } catch (e: Exception) {
           // Ignore failures
@@ -98,11 +104,11 @@ fun PlayerSyncedLyricsView(
     }
 
   var currentPosition by remember { mutableLongStateOf(0L) }
-  LaunchedEffect(Unit) {
+  LaunchedEffect(lines) {
+    if (lines.isEmpty()) return@LaunchedEffect
     while (isActive) {
-      withFrameMillis {
-        currentPosition = positionProvider()
-      }
+      currentPosition = positionProvider()
+      delay(150L)
     }
   }
 
@@ -161,6 +167,15 @@ fun PlayerSyncedLyricsView(
           color = Color.White,
           fontSize = 18.sp,
           fontWeight = FontWeight.Bold,
+          style =
+            TextStyle(
+              shadow =
+                Shadow(
+                  color = Color.Black.copy(alpha = 0.65f),
+                  offset = Offset(0f, 1.5f),
+                  blurRadius = 6f,
+                ),
+            ),
           textAlign = TextAlign.Left,
           modifier = Modifier.fillMaxWidth(),
         )

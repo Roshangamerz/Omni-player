@@ -1137,32 +1137,44 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         currentMediaMetadata.distinctUntilChangedBy { it?.id },
         dataStore.data
           .map {
-            val showLyrics =
-              (try {
+            val showFullLyrics =
+              try {
                 it[ShowLyricsKey]
               } catch (e: Exception) {
                 null
-              }) ?: false
+              } ?: false
+            val showPlayerLyrics =
+              try {
+                it[echo.music.iad1tya.constants.ShowLyricsOnPlayerKey]
+              } catch (e: Exception) {
+                null
+              } ?: true
             val dataSaver = it[echo.music.iad1tya.constants.DataSaverEnabledKey] ?: false
-            if (dataSaver) false else showLyrics
+            if (dataSaver) false else (showFullLyrics || showPlayerLyrics)
           }
           .distinctUntilChanged(),
       ) { mediaMetadata, showLyrics ->
         mediaMetadata to showLyrics
       }
       .collectLatest(scope) { (mediaMetadata, showLyrics) ->
+        val existingLyrics = if (mediaMetadata != null) database.lyrics(mediaMetadata.id).first() else null
         if (
-          showLyrics && mediaMetadata != null && database.lyrics(mediaMetadata.id).first() == null
+          showLyrics &&
+            mediaMetadata != null &&
+            (existingLyrics == null || existingLyrics.lyrics == LyricsEntity.LYRICS_NOT_FOUND)
         ) {
           val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
-          database.query {
-            upsert(
-              LyricsEntity(
-                id = mediaMetadata.id,
-                lyrics = lyricsWithProvider.lyrics ?: "",
-                provider = lyricsWithProvider.providerName,
-              ),
-            )
+          val resolved = lyricsWithProvider.lyrics
+          if (!resolved.isNullOrBlank() && resolved != LyricsEntity.LYRICS_NOT_FOUND) {
+            database.query {
+              upsert(
+                LyricsEntity(
+                  id = mediaMetadata.id,
+                  lyrics = resolved,
+                  provider = lyricsWithProvider.providerName,
+                ),
+              )
+            }
           }
         }
       }
@@ -6779,13 +6791,17 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                       thumbnailUrl = dbSong.thumbnailUrl,
                     )
                   val lyricsResult = lyricsHelper.getLyrics(metadata)
-                  database.query {
-                    upsert(
-                      echo.music.iad1tya.db.entities.LyricsEntity(
-                        id = mediaId,
-                        lyrics = lyricsResult.lyrics ?: "",
-                      ),
-                    )
+                  val resolvedLyrics = lyricsResult.lyrics
+                  if (!resolvedLyrics.isNullOrBlank() && resolvedLyrics != LyricsEntity.LYRICS_NOT_FOUND) {
+                    database.query {
+                      upsert(
+                        echo.music.iad1tya.db.entities.LyricsEntity(
+                          id = mediaId,
+                          lyrics = resolvedLyrics,
+                          provider = lyricsResult.providerName,
+                        ),
+                      )
+                    }
                   }
                   Timber.tag(TAG).d("Preloaded lyrics for $mediaId")
                 }

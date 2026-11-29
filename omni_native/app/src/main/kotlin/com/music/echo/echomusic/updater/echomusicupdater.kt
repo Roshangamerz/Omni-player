@@ -344,13 +344,14 @@ fun UpdateScreen(navController: NavHostController) {
                       }
                     } else {
                       val cleanTag = currentStatus.version.trim()
-                      val releasePageUrl =
-                        if (cleanTag.isNotBlank()) {
-                          "https://github.com/Roshangamerz/Omni-player/releases/tag/$cleanTag"
-                        } else {
-                          "https://github.com/Roshangamerz/Omni-player/releases/latest"
-                        }
-                      context.safeOpenUri(releasePageUrl)
+                      val directApkUrl =
+                        currentStatus.apkUrl?.takeIf { it.isNotBlank() }
+                          ?: if (cleanTag.isNotBlank()) {
+                            "https://github.com/Roshangamerz/Omni-player/releases/download/$cleanTag/OmniPlayer-Native.apk"
+                          } else {
+                            "https://github.com/Roshangamerz/Omni-player/releases/latest/download/OmniPlayer-Native.apk"
+                          }
+                      context.safeOpenUri(directApkUrl)
                     }
                   },
                   modifier = Modifier.weight(1f),

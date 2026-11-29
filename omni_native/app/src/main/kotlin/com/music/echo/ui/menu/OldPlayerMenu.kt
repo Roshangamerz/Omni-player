@@ -142,7 +142,7 @@ fun OldPlayerMenu(
   val (showLyricsOnPlayer, onShowLyricsOnPlayerChange) =
     rememberPreference(
       key = echo.music.iad1tya.constants.ShowLyricsOnPlayerKey,
-      defaultValue = false,
+      defaultValue = true,
     )
 
   val isExporting =

@@ -33,8 +33,8 @@ android {
     applicationId = "com.omniplayer.music"
     minSdk = 24
     targetSdk = 36
-    versionCode = 174
-    versionName = "1.4.13"
+    versionCode = 175
+    versionName = "1.4.14"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -98,6 +98,7 @@ android {
     create("universal") {
       dimension = "abi"
       buildConfigField("String", "ARCHITECTURE", "\"universal\"")
+      ndk { abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a")) }
     }
     create("arm64") {
       dimension = "abi"
@@ -219,6 +220,8 @@ android {
       excludes += "META-INF/INDEX.LIST"
       excludes += "META-INF/io.netty.versions.properties"
       excludes += "META-INF/DEPENDENCIES"
+      excludes += "DebugProbesKt.bin"
+      excludes += "**/*.kotlin_builtins"
     }
   }
 }

@@ -321,7 +321,7 @@ fun BottomSheetPlayer(
     rememberPreference(HidePlayerThumbnailKey, false)
   val showSeekButtons by rememberPreference(echo.music.iad1tya.constants.ShowSeekButtonsKey, false)
   val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
-  val showLyricsOnPlayer by rememberPreference(ShowLyricsOnPlayerKey, false)
+  val showLyricsOnPlayer by rememberPreference(ShowLyricsOnPlayerKey, true)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
   val isEpisode =
     mediaMetadata?.let { metadata ->

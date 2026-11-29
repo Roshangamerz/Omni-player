@@ -609,7 +609,7 @@ class MainActivity : ComponentActivity() {
 
             if (isAvailable && getUpdateNotificationsSetting(context)) {
               Log.d("UpdateCheck", "Posting update notification for $latestVersion")
-              UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
+              UpdateNotificationHelper.showUpdateNotification(context, latestVersion, apkUrl)
             }
           },
           onError = { Log.e("UpdateCheck", "Startup check failed") },
